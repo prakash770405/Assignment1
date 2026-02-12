@@ -3,7 +3,7 @@ const cookieParser = require("cookie-parser");
 const jwt = require("jsonwebtoken");
 const requestLogger = require("./middleware/logger");
 const authMiddleware = require("./middleware/auth");
-const { generateToken } = require("./utils/tokenGenerator");
+
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -15,13 +15,14 @@ const otpStore = {};
 // Middleware
 app.use(requestLogger);
 app.use(express.json());
+app.use(cookieParser());//adedd here
 
 
 app.get("/", (req, res) => {
   res.json({
-    challenge: "Complete the Authentication Flow",
+    challenge: "I have Completed the Authentication Flow",
     instruction:
-      "Complete the authentication flow and obtain a valid access token.",
+      "Login → Verify OTP → Get Token → Access Protected -task is done.",//instruction that i have change
   });
 });
 
@@ -49,7 +50,7 @@ app.post("/auth/login", (req, res) => {
     // Store OTP
     otpStore[loginSessionId] = otp;
 
-    console.log(`[OTP] Session ${loginSessionId} generated`);
+    console.log(`[OTP] Session=${loginSessionId}   Otp=${otp} generated`);   //printed otp here
 
     return res.status(200).json({
       message: "OTP sent",
@@ -67,6 +68,7 @@ app.post("/auth/verify-otp", (req, res) => {
   try {
     const { loginSessionId, otp } = req.body;
 
+
     if (!loginSessionId || !otp) {
       return res
         .status(400)
@@ -79,11 +81,13 @@ app.post("/auth/verify-otp", (req, res) => {
       return res.status(401).json({ error: "Invalid session" });
     }
 
+
     if (Date.now() > session.expiresAt) {
+      delete loginSessions[loginSessionId];                         //added this here
       return res.status(401).json({ error: "Session expired" });
     }
 
-    if (parseInt(otp) !== otpStore[loginSessionId]) {
+    if (String(otp) !== String(otpStore[loginSessionId])) {        //changes here as string
       return res.status(401).json({ error: "Invalid OTP" });
     }
 
@@ -93,7 +97,7 @@ app.post("/auth/verify-otp", (req, res) => {
       maxAge: 15 * 60 * 1000, // 15 minutes
     });
 
-    delete otpStore[loginSessionId];
+
 
     return res.status(200).json({
       message: "OTP verified",
@@ -109,15 +113,17 @@ app.post("/auth/verify-otp", (req, res) => {
 
 app.post("/auth/token", (req, res) => {
   try {
-    const token = req.headers.authorization;
+    // const token = req.headers.authorization;
+    const sessionId = req.cookies.session_token;              //added here
 
-    if (!token) {
+    if (!sessionId) {                                        //changes here
       return res
         .status(401)
         .json({ error: "Unauthorized - valid session required" });
     }
 
-    const session = loginSessions[token.replace("Bearer ", "")];
+    // const session = loginSessions[token.replace("Bearer ", "")];
+    const session = loginSessions[sessionId];
 
     if (!session) {
       return res.status(401).json({ error: "Invalid session" });
@@ -129,7 +135,7 @@ app.post("/auth/token", (req, res) => {
     const accessToken = jwt.sign(
       {
         email: session.email,
-        sessionId: token,
+        sessionId,
       },
       secret,
       {
@@ -137,6 +143,8 @@ app.post("/auth/token", (req, res) => {
       }
     );
 
+    // Added delete 
+    delete loginSessions[sessionId];//added here
     return res.status(200).json({
       access_token: accessToken,
       expires_in: 900,

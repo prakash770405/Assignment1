@@ -1,0 +1,26 @@
+$ npm start
+
+> silent-server-assignment@1.0.0 start
+> node server.js
+
+Server running at http://localhost:3000
+POST /auth/login
+[OTP] Session=ccpxz8q   Otp=841629 generated
+POST /auth/login -> 200 (74ms)
+POST /auth/verify-otp
+POST /auth/verify-otp -> 200 (11ms)
+POST /auth/token
+POST /auth/token -> 200 (32ms)
+GET /protected
+GET /protected -> 200 (11ms)
+
+{
+    "message": "Access granted",
+    "user": {
+        "email": "suryazzz642@gmail.com",
+        "sessionId": "ccpxz8q",
+        "iat": 1770917138,
+        "exp": 1770918038
+    },
+    "success_flag": "FLAG-c3VyeWF6eno2NDJAZ21haWwuY29tX0NPTVBMRVRFRF9BU1NJR05NRU5U"
+}
